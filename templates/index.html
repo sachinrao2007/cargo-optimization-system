@@ -1,0 +1,668 @@
+{% extends "layout.html" %}
+
+{% block title %}Cargo Loading Optimizer - Home{% endblock %}
+
+{% block content %}
+<div class="container-lg py-5">
+    <!-- Header Section -->
+    <div class="row mb-5 align-items-center">
+        <div class="col-lg-8">
+            <div class="hero-section">
+                <h1 class="display-4 fw-bold mb-3 text-gradient">
+                    <i class="fas fa-boxes me-2"></i>Smart Cargo Optimizer
+                </h1>
+                <p class="lead text-muted mb-4">
+                    Maximize profit and optimize your cargo loading using advanced algorithms.
+                    Add items, set capacity, and let our system find the perfect combination.
+                </p>
+                <div class="d-flex gap-3">
+                    <button class="btn btn-primary btn-lg rounded-pill px-4" onclick="document.getElementById('itemsForm').scrollIntoView({behavior: 'smooth'})">
+                        <i class="fas fa-play me-2"></i>Get Started
+                    </button>
+                    <button class="btn btn-outline-primary btn-lg rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#aboutModal">
+                        <i class="fas fa-question-circle me-2"></i>Learn More
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 text-center">
+            <div class="feature-icon-large">
+                <i class="fas fa-truck"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Section -->
+    <div class="row g-4">
+        <!-- Left Column: Input Form -->
+        <div class="col-lg-5">
+            <div class="card shadow-lg border-0 h-100" id="itemsForm">
+                <div class="card-header bg-gradient text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-plus-circle me-2"></i>Cargo Items
+                    </h5>
+                </div>
+                
+                <div class="card-body">
+                    <!-- Capacity Input -->
+                    <div class="mb-4">
+                        <label for="capacityInput" class="form-label fw-bold">
+                            <i class="fas fa-weight me-2 text-primary"></i>Truck Capacity (units)
+                        </label>
+                        <input 
+                            type="number" 
+                            class="form-control form-control-lg rounded-3" 
+                            id="capacityInput" 
+                            placeholder="e.g., 50"
+                            min="1"
+                            step="0.1"
+                        >
+                        <small class="text-muted">Maximum weight your truck can carry</small>
+                    </div>
+
+                    <!-- Item Input Form -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold mb-3">Add Items</h6>
+                        
+                        <div class="mb-3">
+                            <label for="itemName" class="form-label">Item Name</label>
+                            <input 
+                                type="text" 
+                                class="form-control rounded-2" 
+                                id="itemName" 
+                                placeholder="e.g., Electronics"
+                            >
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label for="itemWeight" class="form-label">Weight</label>
+                                <input 
+                                    type="number" 
+                                    class="form-control rounded-2" 
+                                    id="itemWeight" 
+                                    placeholder="e.g., 10"
+                                    min="0.1"
+                                    step="0.1"
+                                >
+                            </div>
+                            <div class="col-6">
+                                <label for="itemValue" class="form-label">Value ($)</label>
+                                <input 
+                                    type="number" 
+                                    class="form-control rounded-2" 
+                                    id="itemValue" 
+                                    placeholder="e.g., 500"
+                                    min="0.1"
+                                    step="0.1"
+                                >
+                            </div>
+                        </div>
+
+                        <button 
+                            type="button" 
+                            class="btn btn-success w-100 rounded-2 mb-3"
+                            onclick="addItem()"
+                        >
+                            <i class="fas fa-plus me-2"></i>Add Item
+                        </button>
+                    </div>
+
+                    <!-- Quick Load Sample Data -->
+                    <button 
+                        type="button" 
+                        class="btn btn-outline-info w-100 rounded-2 mb-3"
+                        onclick="loadSampleData()"
+                    >
+                        <i class="fas fa-download me-2"></i>Load Sample Data
+                    </button>
+
+                    <!-- Items List -->
+                    <div id="itemsList" class="mb-4">
+                        <h6 class="fw-bold mb-3">
+                            Items List <span class="badge bg-primary" id="itemCount">0</span>
+                        </h6>
+                        <div id="itemsContainer" class="list-group">
+                            <div class="text-muted text-center py-3">
+                                <i class="fas fa-inbox text-secondary fa-2x mb-2"></i>
+                                <p>No items added yet</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-grid gap-2">
+                        <button 
+                            type="button" 
+                            class="btn btn-primary btn-lg rounded-2"
+                            onclick="optimizeCargo()"
+                            id="optimizeBtn"
+                        >
+                            <i class="fas fa-magic me-2"></i>Optimize Cargo
+                        </button>
+                        <button 
+                            type="button" 
+                            class="btn btn-outline-danger rounded-2"
+                            onclick="clearAll()"
+                        >
+                            <i class="fas fa-trash me-2"></i>Clear All
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Results -->
+        <div class="col-lg-7">
+            <!-- Loading Spinner -->
+            <div id="loadingSpinner" class="text-center py-5" style="display: none;">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="text-muted">Optimizing your cargo...</p>
+            </div>
+
+            <!-- Results Cards (Initially Hidden) -->
+            <div id="resultsContainer" style="display: none;">
+                <!-- Stats Cards -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="stat-card card border-0 shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <p class="text-muted small mb-1">Total Profit</p>
+                                        <h4 class="text-primary fw-bold mb-0">$<span id="totalProfit">0</span></h4>
+                                    </div>
+                                    <div class="feature-icon bg-primary">
+                                        <i class="fas fa-dollar-sign"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="stat-card card border-0 shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <p class="text-muted small mb-1">Capacity Used</p>
+                                        <h4 class="text-success fw-bold mb-0"><span id="usedCapacity">0</span>/<span id="totalCapacity">0</span></h4>
+                                    </div>
+                                    <div class="feature-icon bg-success">
+                                        <i class="fas fa-weight"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="stat-card card border-0 shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <p class="text-muted small mb-1">Remaining Space</p>
+                                        <h4 class="text-warning fw-bold mb-0"><span id="remainingCapacity">0</span></h4>
+                                    </div>
+                                    <div class="feature-icon bg-warning">
+                                        <i class="fas fa-box-open"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="stat-card card border-0 shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <p class="text-muted small mb-1">Efficiency</p>
+                                        <h4 class="text-info fw-bold mb-0">$<span id="efficiency">0</span></h4>
+                                    </div>
+                                    <div class="feature-icon bg-info">
+                                        <i class="fas fa-chart-line"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="row g-3 mb-4">
+                    <div class="col-lg-6">
+                        <div class="card shadow-lg border-0">
+                            <div class="card-header bg-gradient text-white">
+                                <h6 class="card-title mb-0">
+                                    <i class="fas fa-pie-chart me-2"></i>Profit Distribution
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="profitChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="card shadow-lg border-0">
+                            <div class="card-header bg-gradient text-white">
+                                <h6 class="card-title mb-0">
+                                    <i class="fas fa-chart-bar me-2"></i>Capacity Usage
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="capacityChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selected Items Table -->
+                <div class="card shadow-lg border-0 mb-4">
+                    <div class="card-header bg-gradient text-white">
+                        <h6 class="card-title mb-0">
+                            <i class="fas fa-list me-2"></i>Selected Cargo Items
+                        </h6>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Item Name</th>
+                                        <th>Fraction</th>
+                                        <th>Weight</th>
+                                        <th>Value</th>
+                                        <th>Profit/Unit</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="resultsTable">
+                                    <!-- Populated by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Initial State Message -->
+            <div id="emptyState" class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center justify-content-center py-5 text-center">
+                    <div>
+                        <div class="feature-icon-large mb-3">
+                            <i class="fas fa-chart-area text-muted"></i>
+                        </div>
+                        <h5 class="text-muted">Results will appear here</h5>
+                        <p class="text-muted small">Add items and click "Optimize Cargo" to see results</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Global variables to store state
+let items = [];  // Array to store cargo items
+let charts = {};  // Object to store Chart.js instances
+let optimizationResult = null;  // Store last optimization result
+
+/**
+ * Add item to the cargo list
+ * Validates input, creates item object, and updates UI
+ */
+function addItem() {
+    // Get input values
+    const name = document.getElementById('itemName').value.trim();
+    const weight = parseFloat(document.getElementById('itemWeight').value);
+    const value = parseFloat(document.getElementById('itemValue').value);
+
+    // Validate inputs
+    if (!name) {
+        showAlert('Please enter item name', 'warning');
+        return;
+    }
+
+    if (isNaN(weight) || weight <= 0) {
+        showAlert('Weight must be a positive number', 'warning');
+        return;
+    }
+
+    if (isNaN(value) || value <= 0) {
+        showAlert('Value must be a positive number', 'warning');
+        return;
+    }
+
+    // Create item object
+    const item = {
+        name: name,
+        weight: weight,
+        value: value,
+        id: Date.now()  // Unique identifier
+    };
+
+    // Add to items array
+    items.push(item);
+
+    // Update UI
+    updateItemsList();
+    clearInputs();
+    showAlert('Item added successfully', 'success');
+}
+
+/**
+ * Remove item from cargo list
+ * @param {number} itemId - Unique ID of item to remove
+ */
+function removeItem(itemId) {
+    // Filter out the item
+    items = items.filter(item => item.id !== itemId);
+    
+    // Update UI
+    updateItemsList();
+    showAlert('Item removed', 'info');
+}
+
+/**
+ * Update the items list display
+ * Renders all items in the container
+ */
+function updateItemsList() {
+    const container = document.getElementById('itemsContainer');
+    const count = document.getElementById('itemCount');
+
+    // Update count badge
+    count.textContent = items.length;
+
+    if (items.length === 0) {
+        // Show empty state
+        container.innerHTML = `
+            <div class="text-muted text-center py-3">
+                <i class="fas fa-inbox text-secondary fa-2x mb-2"></i>
+                <p>No items added yet</p>
+            </div>
+        `;
+        return;
+    }
+
+    // Create list items
+    container.innerHTML = items.map(item => `
+        <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+            <div class="flex-grow-1">
+                <h6 class="mb-1">${item.name}</h6>
+                <small class="text-muted">
+                    Weight: ${item.weight} units | Value: $${item.value}
+                </small>
+            </div>
+            <button 
+                class="btn btn-sm btn-outline-danger rounded-circle"
+                onclick="removeItem(${item.id})"
+                title="Remove item"
+            >
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    `).join('');
+}
+
+/**
+ * Clear all inputs
+ */
+function clearInputs() {
+    document.getElementById('itemName').value = '';
+    document.getElementById('itemWeight').value = '';
+    document.getElementById('itemValue').value = '';
+    document.getElementById('itemName').focus();
+}
+
+/**
+ * Load sample data for demonstration
+ */
+function loadSampleData() {
+    fetch('/sample-data')
+        .then(response => response.json())
+        .then(data => {
+            // Load items
+            items = data.items.map((item, index) => ({
+                ...item,
+                id: Date.now() + index
+            }));
+            
+            // Load capacity
+            document.getElementById('capacityInput').value = data.capacity;
+            
+            // Update UI
+            updateItemsList();
+            showAlert('Sample data loaded successfully', 'success');
+        })
+        .catch(error => {
+            console.error('Error loading sample data:', error);
+            showAlert('Error loading sample data', 'danger');
+        });
+}
+
+/**
+ * Clear all items and reset form
+ */
+function clearAll() {
+    if (items.length === 0) {
+        showAlert('No items to clear', 'info');
+        return;
+    }
+
+    if (!confirm('Are you sure you want to clear all items?')) {
+        return;
+    }
+
+    items = [];
+    document.getElementById('capacityInput').value = '';
+    updateItemsList();
+    clearInputs();
+    hideResults();
+    showAlert('All items cleared', 'info');
+}
+
+/**
+ * Send optimization request to backend
+ */
+function optimizeCargo() {
+    // Validate capacity
+    const capacity = parseFloat(document.getElementById('capacityInput').value);
+    
+    if (isNaN(capacity) || capacity <= 0) {
+        showAlert('Please enter a valid truck capacity', 'warning');
+        return;
+    }
+
+    if (items.length === 0) {
+        showAlert('Please add at least one item', 'warning');
+        return;
+    }
+
+    // Show loading spinner
+    showLoading(true);
+
+    // Prepare request data
+    const requestData = {
+        items: items,
+        capacity: capacity
+    };
+
+    // Send POST request
+    fetch('/optimize', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(requestData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        showLoading(false);
+
+        if (data.success) {
+            optimizationResult = data.result;
+            displayResults(data.result, data.chart_data);
+            showAlert('Optimization completed successfully', 'success');
+        } else {
+            showAlert(data.error || 'Optimization failed', 'danger');
+        }
+    })
+    .catch(error => {
+        showLoading(false);
+        console.error('Error:', error);
+        showAlert('An error occurred during optimization', 'danger');
+    });
+}
+
+/**
+ * Display optimization results
+ * @param {object} result - Optimization result from backend
+ * @param {object} chartData - Chart data for visualization
+ */
+function displayResults(result, chartData) {
+    // Update stat cards
+    document.getElementById('totalProfit').textContent = result.total_profit;
+    document.getElementById('usedCapacity').textContent = result.used_capacity;
+    document.getElementById('totalCapacity').textContent = result.capacity;
+    document.getElementById('remainingCapacity').textContent = result.remaining_capacity;
+    document.getElementById('efficiency').textContent = result.efficiency;
+
+    // Update table
+    const tableBody = document.getElementById('resultsTable');
+    tableBody.innerHTML = result.selected_items.map(item => `
+        <tr class="align-middle">
+            <td class="fw-bold">${item.name}</td>
+            <td>
+                <span class="badge bg-info">${(item.fraction * 100).toFixed(1)}%</span>
+            </td>
+            <td>${item.actual_weight.toFixed(2)} units</td>
+            <td class="text-success fw-bold">$${item.actual_value.toFixed(2)}</td>
+            <td>$${item.ratio.toFixed(2)}</td>
+        </tr>
+    `).join('');
+
+    // Update charts
+    updateCharts(chartData);
+
+    // Show results
+    showResults();
+}
+
+/**
+ * Update or create charts
+ * @param {object} chartData - Chart data for visualization
+ */
+function updateCharts(chartData) {
+    // Destroy existing charts if they exist
+    Object.values(charts).forEach(chart => {
+        if (chart) chart.destroy();
+    });
+    charts = {};
+
+    // Create profit distribution pie chart
+    const profitCtx = document.getElementById('profitChart').getContext('2d');
+    charts.profit = new Chart(profitCtx, {
+        type: 'doughnut',
+        data: chartData.profit_pie,
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    // Create capacity usage bar chart
+    const capacityCtx = document.getElementById('capacityChart').getContext('2d');
+    charts.capacity = new Chart(capacityCtx, {
+        type: 'bar',
+        data: chartData.capacity_bar,
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+/**
+ * Show or hide loading spinner
+ * @param {boolean} show - Show or hide spinner
+ */
+function showLoading(show) {
+    const spinner = document.getElementById('loadingSpinner');
+    if (show) {
+        spinner.style.display = 'block';
+    } else {
+        spinner.style.display = 'none';
+    }
+}
+
+/**
+ * Show results container and hide empty state
+ */
+function showResults() {
+    document.getElementById('resultsContainer').style.display = 'block';
+    document.getElementById('emptyState').style.display = 'none';
+}
+
+/**
+ * Hide results container and show empty state
+ */
+function hideResults() {
+    document.getElementById('resultsContainer').style.display = 'none';
+    document.getElementById('emptyState').style.display = 'block';
+}
+
+/**
+ * Show alert message
+ * @param {string} message - Alert message
+ * @param {string} type - Alert type (success, warning, danger, info)
+ */
+function showAlert(message, type = 'info') {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.top = '80px';
+    alertDiv.style.right = '20px';
+    alertDiv.style.zIndex = '1050';
+    alertDiv.style.minWidth = '300px';
+    
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alertDiv);
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+
+// Initialize UI on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateItemsList();
+});
+</script>
+{% endblock %}
